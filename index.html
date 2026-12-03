@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Quotx Robot AI — UI Clone</title>
+  <style>
+    :root {
+      --bg: #171b26;
+      --surface: #1e2433;
+      --surface-2: #252c3f;
+      --border: #2e374e;
+      --text: #eef2f6;
+      --muted: #8f9bb3;
+      --blue: #2f5496;
+      --blue-bright: #3b6fd8;
+      --green: #00a859;
+      --red: #d63c3c;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+    .screen { display: none; flex: 1; overflow-y: auto; padding-bottom: 72px; }
+    .screen.active { display: block; }
+
+    /* Common Header */
+    .page-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px 6px; }
+    .page-title { font-size: 22px; font-weight: 700; }
+    .dots-btn { background: none; border: none; color: var(--text); font-size: 20px; cursor: pointer; padding: 4px 8px; }
+    .conn-status { padding: 0 16px 12px; font-size: 13px; color: #22c55e; display: flex; align-items: center; gap: 6px; }
+    .conn-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; }
+
+    /* PLATFORM SCREEN */
+    .plat-top { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: #141822; }
+    .demo-box { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; }
+    .demo-lbl { color: #f59e0b; font-size: 12px; letter-spacing: 0.5px; }
+    .bell-badge { background: #dc2626; color: #fff; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 10px; margin-left: -4px; }
+    .deposit-btn { background: var(--green); color: #fff; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 700; font-size: 13px; cursor: pointer; }
+
+    .bonus-bar { background: var(--green); color: #fff; padding: 7px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; }
+    .bonus-pill { background: rgba(0,0,0,0.22); padding: 2px 8px; border-radius: 4px; font-size: 11px; }
+
+    .chart-wrap { position: relative; background: #181d29; height: 275px; border-bottom: 1px solid var(--border); }
+    canvas#qChart { width: 100%; height: 100%; display: block; }
+    .chart-overlay-top { position: absolute; top: 8px; left: 10px; right: 10px; display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); pointer-events: none; }
+    .utc-live { color: #22c55e; font-weight: 600; }
+    .price-tag-right { position: absolute; right: 0; top: 44%; background: #2b7de9; color: #fff; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 3px 0 0 3px; }
+    .timer-tag-right { position: absolute; right: 56px; top: 44%; background: rgba(30,36,51,0.9); border: 1px solid #475569; color: #e2e8f0; font-size: 11px; padding: 2px 6px; border-radius: 3px; }
+
+    .asset-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--bg); }
+    .asset-left { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
+    .payout-txt { color: #22c55e; font-size: 13px; font-weight: 700; }
+    .pending-row { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #60a5fa; font-weight: 600; }
+
+    .controls-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 14px 8px; }
+    .ctrl-box { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; }
+    .ctrl-lbl { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .ctrl-val-row { display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 700; }
+    .ctrl-val-row input, .ctrl-val-row select { background: transparent; border: none; color: var(--text); font-size: 15px; font-weight: 700; width: 100%; outline: none; }
+    .switch-btn { grid-column: span 2; text-align: center; font-size: 11px; color: #60a5fa; letter-spacing: 0.8px; padding: 2px 0 6px; cursor: pointer; font-weight: 600; }
+
+    .payout-line { display: flex; justify-content: space-between; padding: 2px 14px 10px; font-size: 12px; }
+    .payout-line span:first-child { color: var(--muted); }
+    .payout-line span:last-child { font-weight: 700; font-size: 14px; }
+
+    .buy-sell-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 14px 12px; }
+    .q-buy { background: var(--green); color: #fff; border: none; border-radius: 6px; padding: 14px; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .q-sell { background: var(--red); color: #fff; border: none; border-radius: 6px; padding: 14px; font-size: 15px; font-weight: 700; cursor: pointer; }
+
+    /* SIGNALS SCREEN */
+    .pkg-banner { margin: 0 16px 14px; background: #26395e; border: 1px solid #354f80; border-radius: 10px; padding: 14px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+    .pkg-icon-box { width: 42px; height: 42px; border: 1.5px solid #93c5fd; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-right: 12px; font-size: 20px; }
+    .seg-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 16px 16px; }
+    .seg-btn { background: var(--surface); border: none; color: var(--muted); padding: 10px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; }
+    .seg-btn.active { background: var(--surface-2); color: var(--text); }
+    .empty-box { margin: 0 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+    .empty-box a { color: #60a5fa; text-decoration: none; font-size: 13px; display: inline-block; margin-top: 8px; }
+
+    /* MARKET VIEW (inside Signals) */
+    .sub-hdr { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+    .back-arr { background: none; border: none; color: var(--text); font-size: 20px; cursor: pointer; }
+    .filter-chips { display: flex; gap: 8px; padding: 0 16px 14px; overflow-x: auto; }
+    .chip { padding: 7px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-size: 12px; white-space: nowrap; cursor: pointer; }
+    .chip.active { background: #26395e; border-color: #3b6fd8; color: var(--text); font-weight: 600; }
+    .prod-card { margin: 0 16px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .prod-top { display: flex; justify-content: space-between; align-items: center; padding: 14px; cursor: pointer; }
+    .prod-badge { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; margin-right: 12px; background: #131824; border: 1px solid var(--border); }
+    .prod-foot { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); cursor: pointer; }
+    .chk-box { width: 18px; height: 18px; border: 1.5px solid #64748b; border-radius: 3px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; color: #fff; }
+    .chk-box.checked { background: #3b82f6; border-color: #3b82f6; }
+
+    /* ROBOT SCREEN */
+    .r-card { margin: 0 16px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .r-row-between { display: flex; justify-content: space-between; align-items: center; }
+    .r-step-circle { width: 24px; height: 24px; border-radius: 50%; background: #3b6fd8; color: #fff; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; margin-right: 10px; }
+    .r-field { margin-top: 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+    .r-field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .r-field input, .r-field select { width: 100%; background: transparent; border: none; color: var(--text); font-size: 14px; font-weight: 600; outline: none; }
+    .r-stopped-msg { margin: 6px 16px 10px; color: #e06c53; font-size: 12px; font-weight: 500; }
+    .r-start-btn { margin: 0 16px; width: calc(100% - 32px); background: var(--green); color: #fff; border: none; border-radius: 8px; padding: 14px; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .r-start-btn.running { background: var(--red); }
+
+    /* HISTORY SCREEN */
+    .h-filters { display: flex; gap: 10px; padding: 0 16px 12px; }
+    .h-drop { background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 8px; font-size: 13px; }
+    .h-range { flex: 1; display: grid; grid-template-columns: 1fr 1fr; background: var(--surface); border-radius: 8px; padding: 3px; }
+    .h-range button { border: none; background: transparent; color: var(--muted); border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; padding: 6px; }
+    .h-range button.active { background: var(--bg); color: var(--text); }
+    .h-summary { margin: 0 16px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .h-sum-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .h-sum-lbl { font-size: 11px; color: var(--muted); }
+    .h-sum-val { font-size: 18px; font-weight: 700; margin-top: 2px; }
+    .h-sub-stat { font-size: 11px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 8px; }
+    .h-list-hdr { display: flex; justify-content: space-between; padding: 0 16px 8px; font-size: 13px; color: var(--muted); }
+    .h-empty { text-align: center; color: var(--muted); font-size: 13px; padding: 26px 16px; }
+    .h-item { margin: 0 16px 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; display: flex; justify-content: space-between; font-size: 13px; }
+
+    /* MORE SCREEN */
+    .m-sec-lbl { padding: 14px 16px 6px; font-size: 11px; color: var(--muted); letter-spacing: 0.6px; font-weight: 700; }
+    .m-group { margin: 0 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .m-row { display: flex; justify-content: space-between; align-items: center; padding: 14px; border-bottom: 1px solid var(--border); font-size: 14px; cursor: pointer; }
+    .m-row:last-child { border-bottom: none; }
+    .m-val { color: var(--muted); font-size: 13px; }
+    .m-pro-card { margin: 12px 16px; background: #26395e; border: 1px solid #354f80; border-radius: 12px; padding: 14px; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+    .ad-circle { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #ef4444; color: #ef4444; font-weight: 800; font-size: 12px; display: flex; align-items: center; justify-content: center; }
+
+    /* BOTTOM NAV */
+    .bnav { position: fixed; bottom: 0; left: 0; right: 0; height: 62px; background: #141822; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); z-index: 50; }
+    .bnav-btn { background: none; border: none; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; cursor: pointer; }
+    .bnav-btn.active { color: #5b8def; font-weight: 600; }
+    .bnav-ico { font-size: 17px; line-height: 1; }
+  </style>
+</head>
+<body>
+
+  <!-- 1. PLATFORM SCREEN -->
+  <div id="scr-platform" class="screen active">
+    <div class="plat-top">
+      <div class="demo-box">
+        <span>🎓</span>
+        <span class="demo-lbl">DEMO</span>
+        <span id="pBal">$11,193.35</span>
+        <span>▾</span>
+        <span>🔔</span>
+        <span class="bell-badge">4</span>
+      </div>
+      <button class="deposit-btn" onclick="resetSim()">Deposit</button>
+    </div>
+
+    <div class="bonus-bar">
+      <span>🚀 Get a 50% bonus on your deposit!</span>
+      <span class="bonus-pill">50%</span>
+    </div>
+
+    <div class="chart-wrap">
+      <canvas id="qChart"></canvas>
+      <div class="chart-overlay-top">
+        <div>
+          <span class="utc-live">● <span id="utcClock">08:27:25</span></span><br/>
+          <span>UTC Beginning of trade</span>
+        </div>
+        <span>End of trade</span>
+      </div>
+      <div class="timer-tag-right" id="tickCountdown">00:35</div>
+      <div class="price-tag-right" id="pPrice">282.202</div>
+    </div>
+
+    <div class="asset-bar">
+      <div>
+        <div class="asset-left">
+          <span>🇺🇸🇵🇰 USD/PKR (O...</span>
+          <span class="payout-txt">80% ▾</span>
+        </div>
+      </div>
+      <div class="pending-row">
+        <span>PENDING TRADE</span>
+        <input type="checkbox" id="pendingChk" />
+      </div>
+    </div>
+
+    <div class="controls-grid">
+      <div class="ctrl-box">
+        <div class="ctrl-lbl">Timer</div>
+        <div class="ctrl-val-row">
+          <select id="pTimer">
+            <option value="5">00:00:05</option>
+            <option value="10">00:00:10</option>
+            <option value="180" selected>00:03:00</option>
+          </select>
+        </div>
+      </div>
+      <div class="ctrl-box">
+        <div class="ctrl-lbl">Investment</div>
+        <div class="ctrl-val-row">
+          <span onclick="stepAmt(-1)" style="cursor:pointer; padding-right:6px;">−</span>
+          <input type="number" id="pAmt" value="32" min="1" oninput="updatePayoutPreview()" />
+          <span onclick="stepAmt(1)" style="cursor:pointer; padding-left:6px;">+</span>
+        </div>
+      </div>
+      <div class="switch-btn" onclick="stepAmt(10)">SWITCH</div>
+    </div>
+
+    <div class="payout-line">
+      <span>Payout</span>
+      <span id="pPayout">57.60 $</span>
+    </div>
+
+    <div class="buy-sell-row">
+      <button class="q-buy" onclick="openDemoTrade('BUY', 'Manual')">Buy ↑</button>
+      <button class="q-sell" onclick="openDemoTrade('SELL', 'Manual')">Sell ↓</button>
+    </div>
+  </div>
+
+  <!-- 2. SIGNALS SCREEN -->
+  <div id="scr-signals" class="screen">
+    <div id="sig-main-view">
+      <div class="page-header">
+        <div class="page-title">Trading Signals</div>
+        <button class="dots-btn">⋮</button>
+      </div>
+      <div class="conn-status"><span class="conn-dot"></span>Server connected</div>
+
+      <div class="pkg-banner" onclick="openMarket()">
+        <div style="display:flex; align-items:center;">
+          <div class="pkg-icon-box">📈</div>
+          <div>
+            <div style="font-size:12px; color:#bfdbfe;">Selected package</div>
+            <div id="sigSelectedLabel" style="font-size:16px; font-weight:700; margin-top:2px;">Choose a signal product</div>
+          </div>
+        </div>
+        <span style="font-size:20px; color:#93c5fd;">›</span>
+      </div>
+
+      <div class="seg-tabs">
+        <button id="segActiveBtn" class="seg-btn active" onclick="switchSigSeg('active')">Active <span id="sigActiveCount">0</span></button>
+        <button id="segHistBtn" class="seg-btn" onclick="switchSigSeg('history')">History <span id="sigHistCount">0</span></button>
+      </div>
+
+      <div id="sigEmptyCard" class="empty-box">
+        <div id="sigEmptyText" style="font-size:14px;">Select a signal package in Market.</div>
+        <a href="javascript:void(0)" onclick="openMarket()">Market</a>
+      </div>
+    </div>
+
+    <!-- MARKET SUB-VIEW -->
+    <div id="sig-market-view" style="display:none;">
+      <div class="sub-hdr">
+        <button class="back-arr" onclick="closeMarket()">←</button>
+        <div>
+          <div style="font-size:20px; font-weight:700;">Market</div>
+          <div style="font-size:12px; color:var(--muted);">Choose a signal product</div>
+        </div>
+      </div>
+
+      <div class="filter-chips">
+        <button class="chip active" onclick="filterChips(this)">All</button>
+        <button class="chip" onclick="filterChips(this)">Technical Analysis Signals</button>
+        <button class="chip" onclick="filterChips(this)">Custom</button>
+      </div>
+
+      <div class="prod-card">
+        <div class="prod-top" onclick="toggleProd('Crypto Scalping', 'chk1')">
+          <div style="display:flex; align-items:center;">
+            <div class="prod-badge" style="color:#c084fc;">₿↗</div>
+            <div>
+              <div style="font-weight:700; font-size:15px;">Crypto Scalping</div>
+              <div style="font-size:12px; color:#22c55e; margin-top:2px;">Active</div>
+            </div>
+          </div>
+          <span style="color:var(--muted); font-size:18px;">›</span>
+        </div>
+        <div class="prod-foot" onclick="toggleProd('Crypto Scalping', 'chk1')">
+          <span>Select product</span>
+          <span id="chk1" class="chk-box"></span>
+        </div>
+      </div>
+
+      <div class="prod-card">
+        <div class="prod-top" onclick="toggleProd('Custom Signals', 'chk2')">
+          <div style="display:flex; align-items:center;">
+            <div class="prod-badge" style="color:#38bdf8;">∿</div>
+            <div>
+              <div style="font-weight:700; font-size:15px;">Custom Signals</div>
+              <div style="font-size:12px; color:var(--muted); margin-top:2px;">Inactive</div>
+            </div>
+          </div>
+          <span style="color:var(--muted); font-size:18px;">›</span>
+        </div>
+        <div class="prod-foot" onclick="toggleProd('Custom Signals', 'chk2')">
+          <span>Select product</span>
+          <span id="chk2" class="chk-box"></span>
+        </div>
+      </div>
+
+      <div class="prod-card">
+        <div class="prod-top" onclick="toggleProd('Forex Scalping', 'chk3')">
+          <div style="display:flex; align-items:center;">
+            <div class="prod-badge" style="color:#22c55e;">Fx</div>
+            <div>
+              <div style="font-weight:700; font-size:15px;">Forex Scalping</div>
+              <div style="font-size:12px; color:#22c55e; margin-top:2px;">Active</div>
+            </div>
+          </div>
+          <span style="color:var(--muted); font-size:18px;">›</span>
+        </div>
+        <div class="prod-foot" onclick="toggleProd('Forex Scalping', 'chk3')">
+          <span>Select product</span>
+          <span id="chk3" class="chk-box"></span>
+        </div>
+      </div>
+
+      <div class="prod-card">
+        <div class="prod-top" onclick="toggleProd('Super Trend', 'chk4')">
+          <div style="display:flex; align-items:center;">
+            <div class="prod-badge" style="color:#f87171;">📉↗</div>
+            <div>
+              <div style="font-weight:700; font-size:15px;">Super Trend</div>
+              <div style="font-size:12px; color:#22c55e; margin-top:2px;">Active</div>
+            </div>
+          </div>
+          <span style="color:var(--muted); font-size:18px;">›</span>
+        </div>
+        <div class="prod-foot" onclick="toggleProd('Super Trend', 'chk4')">
+          <span>Select product</span>
+          <span id="chk4" class="chk-box"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. ROBOT SCREEN -->
+  <div id="scr-robot" class="screen">
+    <div class="page-header">
+      <div class="page-title">Trading Robot</div>
+      <button class="dots-btn">⋮</button>
+    </div>
+    <div class="conn-status"><span class="conn-dot"></span>Website connection established</div>
+
+    <div class="r-card">
+      <div class="r-row-between">
+        <div>
+          <div style="font-size:12px; color:var(--muted);">No account</div>
+          <div id="rAccName" style="font-weight:700; margin-top:2px;">—</div>
+        </div>
+        <span onclick="linkDemoAcc()" style="color:#cbd5e1; font-size:13px; cursor:pointer;">Change ▾</span>
+      </div>
+ 
